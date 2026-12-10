@@ -94,12 +94,18 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--grn);outline-of
 .big{font-size:clamp(56px,14vw,88px);font-weight:800;line-height:1;font-variant-numeric:tabular-nums;margin:10px 0}.big small{font-size:.35em;color:var(--mute)}
 .status{background:var(--grnbg);border-radius:10px;padding:12px 14px;margin:16px 0}
 .status.bad{background:var(--card);color:var(--red)}
+#career{margin-top:26px;border-top:2px solid var(--ink);padding-top:18px}
+#career h3{font-size:22px;margin:0 0 6px}#career .lede{font-size:18px;margin-bottom:14px}
+.roles{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 16px;padding:0;list-style:none}.roles li{background:var(--grnbg);border:1px solid var(--grn);border-radius:999px;padding:6px 12px;font-size:15px}
+.ladder{display:grid;gap:6px;margin:18px 0}.ladder div{display:grid;grid-template-columns:5.5em minmax(0,1fr);gap:10px;padding:8px 10px;border-radius:8px;background:var(--card);font-size:14px}.ladder div.me{background:var(--grnbg);outline:2px solid var(--grn)}
+.ladder b{font-variant-numeric:tabular-nums}.share{display:flex;gap:10px;flex-wrap:wrap;margin:16px 0}
 </style>
 <section class="done" id="done" hidden>
   <h2 id="thanks">Thanks. Your test is in.</h2>
   <div class="big" id="score" hidden></div>
   <div class="status" id="status">Sending your answers…</div>
   <button id="retry" hidden>Try sending again</button>
+  <div id="career" hidden></div>
 </section>
 
 </div>
@@ -138,6 +144,22 @@ document.addEventListener("visibilitychange",()=>{document.hidden?goneAway():cam
 window.addEventListener("blur",goneAway);window.addEventListener("focus",cameBack);
 ["copy","cut","contextmenu","dragstart"].forEach(ev=>document.addEventListener(ev,e=>{if(!tick)return;e.preventDefault();blocked++}));
 document.addEventListener("selectstart",e=>{if(tick&&e.target.tagName!=="INPUT")e.preventDefault()});
+const BANDS=[
+ {min:28,label:"28 to 50",style:"You pick up complex material quickly and can work out conclusions on your own from scattered information.",roles:["Attorney","Research analyst","Engineer","Chemist","Systems analyst","Executive","Auditor","Editor"]},
+ {min:26,label:"26 to 27",style:"You learn well from college-style courses and reading, and can teach yourself much of what a role needs.",roles:["Accountant","Programmer","Teacher","Manager","Registered nurse","Purchasing agent","Sales manager"]},
+ {min:20,label:"20 to 25",style:"You learn new routines quickly from written material combined with hands-on experience.",roles:["Administrative assistant","Bookkeeper","Technician","Drafter","Customer service","Insurance sales","Store manager"]},
+ {min:16,label:"16 to 19",style:"You learn best from structured training that builds skills step by step, with practice on the job.",roles:["Dispatcher","Police officer","Bank teller","Receptionist","Office clerk","Printer","Sales representative"]},
+ {min:10,label:"10 to 15",style:"You learn best when shown directly, through apprenticeship and hands-on practice.",roles:["Machinist","Mechanic","Welder","Medical assistant","Electrician helper","Data entry","Driver"]},
+ {min:0,label:"0 to 9",style:"You learn best through hands-on practice, clear routines and steady coaching.",roles:["Production work","Assembly","Food service","Warehouse","Facilities"]}];
+const bandOf=s=>BANDS.find(b=>s>=b.min);
+function showCareer(score){const b=bandOf(score),el=$("career");el.hidden=false;
+ el.innerHTML=`<h3>Where your score points</h3><p class="lede">${esc(b.style)}</p><p class="mute">Roles whose typical applicants score in your range:</p><ul class="roles">${b.roles.map(r=>`<li>${esc(r)}</li>`).join("")}</ul>
+ <div class="ladder">${BANDS.map(x=>`<div class="${x===b?"me":""}"><b>${x.label}</b><span>${esc(x.roles.slice(0,4).join(", "))}${x===b?" (your range)":""}</span></div>`).join("")}</div>
+ <p class="mute">Ranges come from published hiring data on applicants for each job (Wonderlic Personnel Test manual, 1992, summarized by Gottfredson). This is a 12 minute speed test with practice questions, so treat it as a rough pointer. Experience, judgment, people skills and drive matter as much for a career, and people succeed in every role from every range.</p>
+ <div class="share"><button id="mailme">Email this to myself</button><button id="copyme">Copy my results</button></div><p class="mute" id="copied"></p>`;
+ const txt=`My twelve minute reasoning test result\n\nScore: ${score} of 50 (range ${b.label})\n${b.style}\nRoles whose typical applicants score in this range: ${b.roles.join(", ")}.\n\nRough pointer only: experience, judgment, people skills and drive matter as much.`;
+ $("mailme").addEventListener("click",()=>{location.href="mailto:?subject="+encodeURIComponent("My reasoning test result")+"&body="+encodeURIComponent(txt)});
+ $("copyme").addEventListener("click",async()=>{try{await navigator.clipboard.writeText(txt);$("copied").textContent="Copied."}catch(e){$("copied").textContent="Couldn't copy on this device."}})}
 const med=a=>{const b=a.filter(v=>v>0).sort((x,y)=>x-y);return b.length?(b.length%2?b[(b.length-1)/2]:(b[b.length/2-1]+b[b.length/2])/2):0};
 function finish(){if(!tick)return;cameBack();tickQ();clearInterval(tick);tick=null;
  const used=Math.min(LEN,Math.round((Date.now()-started)/1000)),score=Q.reduce((t,_,i)=>t+(right(i)?1:0),0),attempted=Q.filter((_,i)=>answered(i)).length;
@@ -165,13 +187,14 @@ function finish(){if(!tick)return;cameBack();tickQ();clearInterval(tick);tick=nu
   `  Hardest 10 (Q41 to 50): ${hardRight} right of ${hardAtt} attempted`,
   "  Note: flags are signals for a closer look. A phone used as a second device leaves no trace on this page."].join("\n");
  pending.subject=`${flags.length?"[CHECK] ":""}Reasoning test: ${pending.name}, ${score}/50 (IQ est. ${iq(score)})`;
- pending.message=[`Name: ${pending.name}`,`Taken: ${when.toLocaleString()}`,`Score: ${score} of 50`,`IQ estimate: about ${iq(score)} (Wonderlic-scale conversion, rough)`,`Attempted: ${attempted} of 50`,`Accuracy on attempted: ${attempted?Math.round(100*score/attempted):0}%`,`Time used: ${fmt(used)}`,"",integrity,"",
+ pending.message=[`Name: ${pending.name}`,`Taken: ${when.toLocaleString()}`,`Score: ${score} of 50`,`IQ estimate: about ${iq(score)} (Wonderlic-scale conversion, rough)`,`Shown to taker: ${CFG.showScore?"score and ":""}${CFG.showCareers?`career range ${bandOf(score).label} (${bandOf(score).roles.slice(0,4).join(", ")})`:"no results"}`,`Attempted: ${attempted} of 50`,`Accuracy on attempted: ${attempted?Math.round(100*score/attempted):0}%`,`Time used: ${fmt(used)}`,"",integrity,"",
   `Missed or skipped (${misses.length}):`,...misses.map(({x,i})=>`\nQ${i+1} [${x.id}] ${x.t}: ${plain(x.q)}\n   Answer given: ${!answered(i)?"skipped":x.o?x.o[ans[i]]:ans[i]}   Correct: ${x.o?x.o[x.a]:x.a}`),
   "","Raw record",`Form: ${pending.form}`,`Marks: ${pending.marks}`,`Seconds per question: ${pending.times}`].join("\n");
  store("apt-pending",pending);
  $("test").hidden=true;$("done").hidden=false;$("clockl").textContent="Time used";$("clock").textContent=fmt(used);$("clock").classList.remove("low");
  $("thanks").textContent=`Thanks, ${pending.name.split(" ")[0]}. Your test is in.`;
  if(CFG.showScore){$("score").hidden=false;$("score").innerHTML=`${score}<small> / 50</small>`}
+ if(CFG.showCareers)showCareer(score);
  window.scrollTo(0,0);send()}
 async function send(){if(!pending)return;const st=$("status");$("retry").hidden=true;st.className="status";
  if(!LIVE){st.className="status bad";st.textContent="This test isn't connected to a results inbox yet, so your answers were not sent. Let the organizer know.";return}

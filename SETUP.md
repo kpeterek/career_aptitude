@@ -19,7 +19,7 @@ Takers see only the test and a thank-you message. Each result is emailed to you 
 3. Set Branch to **main** and the folder to **/ (root)**, then click **Save**.
 4. After a minute or two, the test is live at https://kpeterek.github.io/career_aptitude/
 
-## 2. Get results by email
+## 2. Get results by email (done: the key is in config.js)
 
 1. Go to https://web3forms.com, enter the email address where you want results, and request an access key. No account or card is needed. The free plan allows 250 submissions a month.
 2. The key arrives by email. It looks like `a1b2c3d4-e5f6-7890-abcd-ef1234567890`.
@@ -38,7 +38,7 @@ Send colleagues https://kpeterek.github.io/career_aptitude/ only.
 
 ## Notes
 
-- **What takers see:** the test, then a thank-you message. To show them their raw score out of 50, set `showScore` to `true` in config.js. They never see IQ figures on screen.
+- **What takers see:** the test, then their score out of 50 and the career range it falls in, with example roles and buttons to email or copy it to themselves. Turn these off with `showScore` and `showCareers` in config.js. They never see IQ figures. Your email notes exactly what each person was shown.
 - **The code is public.** A public repository exposes `bank.js` (answers included) and the score conversion in the page code. That's fine for a handful of colleagues; just don't send the repository link around.
 - **Cheating checks:** each email has an "Integrity checks" section, and the subject starts with [CHECK] when anything looks off. It records every time the person left the test page (tab or app switch, browser sidebar) with the question and how long they were away, blocked copy and right-click attempts, seconds spent on each question, and accuracy on the 10 hardest questions. Flags fire on any time away from the page, any copy attempt, a score of 45 or more, 8 of 10 or better on the hardest questions, an unusually steady pace, or no slowdown on hard questions combined with high accuracy. Takers are told on the start screen that switching tabs or apps is recorded. A phone used as a second device leaves no trace, so proctor in person if it matters.
 - **Retakes:** each device avoids the question versions it has already seen, until it runs out.

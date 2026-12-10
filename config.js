@@ -1,10 +1,11 @@
-/* Edit this file to say where results go. Set one or both. */
+/* Where results go and what takers see. */
 window.APT = {
-  // Email: paste the Web3Forms access key that was emailed to you (web3forms.com).
-  web3formsKey: "",
-  // Google Sheet (optional): paste the Apps Script Web app URL ending in /exec.
-  // Needed only if you want the admin.html results page.
+  // Web3Forms access key: each result is emailed to the address that requested it.
+  web3formsKey: "463b3c15-6c20-4425-9119-d85818cc0a84",
+  // Google Sheet (optional): Apps Script Web app URL ending in /exec. Needed only for admin.html.
   endpoint: "",
-  // Show takers their raw score out of 50 when they finish. IQ figures are never shown to takers.
-  showScore: false
+  // Show takers their raw score out of 50. IQ figures are never shown to takers.
+  showScore: true,
+  // Show takers the career range their score falls in, with example roles.
+  showCareers: true
 };
