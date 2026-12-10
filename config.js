@@ -3,7 +3,7 @@ window.APT = {
   // Web3Forms access key: each result is emailed to the address that requested it.
   web3formsKey: "463b3c15-6c20-4425-9119-d85818cc0a84",
   // Google Sheet (optional): Apps Script Web app URL ending in /exec. Needed only for admin.html.
-  endpoint: "",
+  endpoint: "https://script.google.com/macros/s/AKfycbwjwRI4ZVHnwfVICNt_5oCYVua0uRAH3BxIHOzTyHLToBi8bI69hV1Hw6MiBSokwp880A/exec",
   // Show takers their raw score out of 50. IQ figures are never shown to takers.
   showScore: true,
   // Show takers the career range their score falls in, with example roles.

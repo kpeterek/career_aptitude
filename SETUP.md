@@ -45,7 +45,7 @@ Send colleagues https://kpeterek.github.io/career_aptitude/ only.
 - **Randomizing:** every test has five blocks of 10 questions at levels 1 to 5, so difficulty rises the way the Wonderlic does. Each block has a fixed subject mix (verbal, arithmetic, patterns, logic, clerical, spatial), totaling 10, 12, 8, 10, 5 and 5, shuffled within the block. Each device avoids questions it has already seen. Item W01-10 was edited (circle replaced with pentagon) because circle was also a defensible answer.
 - **If a send fails,** the page keeps the result and retries when the person presses "Try sending again" or reopens the page on the same device.
 
-## Optional: Google Sheet and admin dashboard
+## Google Sheet backup and admin dashboard (connected)
 
 Use this only if you want a results table at `/admin.html` in addition to the emails.
 
