@@ -109,8 +109,8 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--grn);outline-of
 </section>
 
 </div>
-<script src="config.js?v=5"></script>
-<script src="bank.js?v=5"></script>
+<script src="config.js?v=6"></script>
+<script src="bank.js?v=6"></script>
 <script>
 {
 const CFG=window.APT||{},EP=(CFG.endpoint||"").trim(),SHEET=/^https?:\/\//.test(EP)&&!EP.includes("PASTE_"),KEY=(CFG.web3formsKey||"").trim(),MAIL=/^[0-9a-f-]{20,}$/i.test(KEY),LIVE=SHEET||MAIL;
@@ -124,11 +124,12 @@ const num=s=>{s=String(s??"").replace(/[$,\s°%]/g,"");return s===""?NaN:Number(
 const answered=i=>Q[i].o?ans[i]!=null:!isNaN(num(ans[i]));
 const right=i=>Q[i].o?ans[i]===Q[i].a:Math.abs(num(ans[i])-Q[i].a)<1e-6;
 const fmt=s=>`${Math.floor(s/60)}:${String(s%60).padStart(2,"0")}`;
-function draw(){const seen=new Set(load("apt-seen")||[]),B=window.BANK,TT=window.TEMPLATES,used=new Set(),pools={};
- B.forEach(x=>{(pools[x.t+"|"+x.d]=pools[x.t+"|"+x.d]||[]).push(x)});
+function draw(){const seen=new Set(load("apt-seen")||[]),B=window.BANK,BP=window.BLUEPRINT,used=new Set(),pools={};
+ B.forEach(x=>{(pools[x.t+"|"+x.r]=pools[x.t+"|"+x.r]||[]).push(x)});
  const pick=list=>{let c=list.filter(x=>!used.has(x.id)&&!seen.has(x.id));if(!c.length)c=list.filter(x=>!used.has(x.id));return c.length?c[Math.floor(Math.random()*c.length)]:null};
- const tpl=TT[Math.floor(Math.random()*TT.length)];
- Q=tpl.map(([t,d])=>{const x=pick(pools[t+"|"+d]||[])||pick(B.filter(y=>y.d===d))||pick(B);used.add(x.id);return x})}
+ const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+ Q=[];for(let lvl=1;lvl<=5;lvl++){const slots=[];for(const t in BP)for(let k=0;k<BP[t][lvl-1];k++)slots.push(t);
+  for(const t of shuffle(slots)){const x=pick(pools[t+"|"+lvl]||[])||pick([...(pools[t+"|"+(lvl-1)]||[]),...(pools[t+"|"+(lvl+1)]||[])])||pick(B.filter(y=>y.r===lvl))||pick(B);used.add(x.id);Q.push(x)}}}
 function start(){const name=$("nm").value.trim();if(!name){$("nmerr").textContent="Enter your name to start.";$("nm").focus();return}
  $("nmerr").textContent="";store("apt-name",name);draw();ans=new Array(Q.length).fill(null);cur=0;started=Date.now();end=started+LEN*1000;qt=new Array(Q.length).fill(0);lastCur=null;enterAt=started;awayLog=[];awayAt=null;blocked=0;
  $("intro").hidden=true;$("test").hidden=false;$("confirm").hidden=true;$("clockl").textContent="Remaining";tick=setInterval(upd,250);upd();render();window.scrollTo(0,0)}

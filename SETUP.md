@@ -7,7 +7,7 @@ Takers see only the test and a thank-you message. Each result is emailed to you 
 | File | What it does |
 |---|---|
 | index.html | The test page you send to people. It never shows anything about IQ. |
-| bank.js | 700 questions: the 500-question bank (ten forms, W01-01 to W10-50) plus the original 200 (K01a to K50d). Each test picks one of the ten form blueprints and fills every position with a random item of the same category and difficulty. |
+| bank.js | 782 questions, each rated from level 1 (easiest) to 5 (hardest): the 500-question bank, the original 200, and 82 hard items added for the top levels. |
 | config.js | Where results go. You paste one key here. |
 | admin.html | Optional results dashboard. It works only with the Google Sheet option below. |
 | apps-script/Code.gs | Optional Google Sheet backend for admin.html. |
@@ -41,7 +41,7 @@ Send colleagues https://kpeterek.github.io/career_aptitude/ only.
 - **What takers see:** the test, then their score out of 50 and the career range it falls in, with example roles and buttons to email or copy it to themselves. Turn these off with `showScore` and `showCareers` in config.js. They never see IQ figures. Your email notes exactly what each person was shown.
 - **The code is public.** A public repository exposes `bank.js` (answers included) and the score conversion in the page code. That's fine for a handful of colleagues; just don't send the repository link around.
 - **Cheating checks:** each email has an "Integrity checks" section, and the subject starts with [CHECK] when anything looks off. It records every time the person left the test page (tab or app switch, browser sidebar) with the question and how long they were away, blocked copy and right-click attempts, seconds spent on each question, and accuracy on the 10 hardest questions. Flags fire on any time away from the page, any copy attempt, a score of 45 or more, 8 of 10 or better on the hardest questions, an unusually steady pace, or no slowdown on hard questions combined with high accuracy. Takers are told on the start screen that switching tabs or apps is recorded. A phone used as a second device leaves no trace, so proctor in person if it matters.
-- **Randomizing:** every test keeps a real form's mix (10 verbal, 12 arithmetic, 8 patterns, 10 logic, 5 clerical, 5 spatial) and its easy, medium, hard order, so scores stay comparable. Each device avoids questions it has already seen until a pool runs out. Item W01-10 was edited (circle replaced with pentagon) because circle was also a defensible answer.
+- **Randomizing:** every test has five blocks of 10 questions at levels 1 to 5, so difficulty rises the way the Wonderlic does. Each block has a fixed subject mix (verbal, arithmetic, patterns, logic, clerical, spatial), totaling 10, 12, 8, 10, 5 and 5, shuffled within the block. Each device avoids questions it has already seen. Item W01-10 was edited (circle replaced with pentagon) because circle was also a defensible answer.
 - **If a send fails,** the page keeps the result and retries when the person presses "Try sending again" or reopens the page on the same device.
 
 ## Optional: Google Sheet and admin dashboard
