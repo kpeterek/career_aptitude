@@ -6,7 +6,7 @@
  * Web app, Execute as: Me, Who has access: Anyone.
  */
 const SHEET_NAME = 'Results';
-const HEADERS = ['Timestamp', 'Name', 'Score', 'Attempted', 'Seconds used', 'Form', 'Marks', 'Answers', 'Submission id'];
+const HEADERS = ['Timestamp', 'Name', 'Score', 'Attempted', 'Seconds used', 'Form', 'Marks', 'Answers', 'Submission id', 'Flags', 'Seconds per question'];
 
 function doPost(e) {
   const lock = LockService.getScriptLock();
@@ -32,7 +32,9 @@ function doPost(e) {
       String(d.form || '').slice(0, 600),
       String(d.marks || '').slice(0, 60),
       String(d.answers || '').slice(0, 2000),
-      sid
+      sid,
+      String(d.flags || '').slice(0, 1000),
+      String(d.times || '').slice(0, 400)
     ]);
     return json_({ ok: true });
   } catch (err) {

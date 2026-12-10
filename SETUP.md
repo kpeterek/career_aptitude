@@ -40,6 +40,7 @@ Send colleagues https://kpeterek.github.io/career_aptitude/ only.
 
 - **What takers see:** the test, then a thank-you message. To show them their raw score out of 50, set `showScore` to `true` in config.js. They never see IQ figures on screen.
 - **The code is public.** A public repository exposes `bank.js` (answers included) and the score conversion in the page code. That's fine for a handful of colleagues; just don't send the repository link around.
+- **Cheating checks:** each email has an "Integrity checks" section, and the subject starts with [CHECK] when anything looks off. It records every time the person left the test page (tab or app switch, browser sidebar) with the question and how long they were away, blocked copy and right-click attempts, seconds spent on each question, and accuracy on the 10 hardest questions. Flags fire on any time away from the page, any copy attempt, a score of 45 or more, 8 of 10 or better on the hardest questions, an unusually steady pace, or no slowdown on hard questions combined with high accuracy. Takers are told on the start screen that switching tabs or apps is recorded. A phone used as a second device leaves no trace, so proctor in person if it matters.
 - **Retakes:** each device avoids the question versions it has already seen, until it runs out.
 - **If a send fails,** the page keeps the result and retries when the person presses "Try sending again" or reopens the page on the same device.
 

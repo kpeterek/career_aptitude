@@ -55,7 +55,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--grn);outline-of
   <label class="fld" for="nm">Your name</label>
   <input class="txt" id="nm" autocomplete="name" maxlength="80" placeholder="First and last name">
   <div class="err" id="nmerr"></div>
-  <p class="note">Your name, answers and score are sent to the person who shared this test.</p>
+  <p class="note">Your name, answers and score are sent to the person who shared this test. Stay on this page until you finish: switching tabs or apps during the test is recorded.</p>
   <p class="mute" id="cfg"></p>
   <button class="pri" id="start">Start the clock</button>
 </section>
@@ -73,6 +73,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--grn);outline-of
 .grid{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:5px}
 .grid button{min-height:34px;padding:0;font-size:13px;border:1px solid var(--line);border-radius:6px}
 .grid button.done{background:var(--grnbg);border-color:var(--grn)}.grid button.cur{border:2px solid var(--ink);font-weight:800}
+#test{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}#test input{-webkit-user-select:text;user-select:text}
 .confirm{background:var(--card);border-radius:12px;padding:16px;margin-top:18px}
 .confirm .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
 </style>
@@ -110,7 +111,7 @@ const CFG=window.APT||{},EP=(CFG.endpoint||"").trim(),SHEET=/^https?:\/\//.test(
 const iq=w=>{const p=[[10,80],[15,90],[20,100],[25,110],[30,120],[35,128],[40,138]];if(w<=10)return 80-2*(10-w);if(w>=40)return 138+2*(w-40);for(let k=1;k<p.length;k++)if(w<=p[k][0]){const[a,b]=p[k-1],[c,d]=p[k];return Math.round(b+(d-b)*(w-a)/(c-a))}};
 const plain=s=>String(s).replace(/<\/td><td>/g,"  |  ").replace(/<\/tr>/g,"\n").replace(/<[^>]+>/g," ").replace(/[ \t]+/g," ").replace(/ *\n */g,"\n").trim();
 const LEN=720,$=id=>document.getElementById(id),esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const L="abcd";let Q=[],ans=[],cur=0,end=0,tick=null,started=0,pending=null;
+const L="abcd";let Q=[],ans=[],cur=0,end=0,tick=null,started=0,pending=null,qt=[],lastCur=null,enterAt=0,awayLog=[],awayAt=null,blocked=0;
 function store(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 function load(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}}
 const num=s=>{s=String(s??"").replace(/[$,\s°%]/g,"");return s===""?NaN:Number(s)};
@@ -120,17 +121,25 @@ const fmt=s=>`${Math.floor(s/60)}:${String(s%60).padStart(2,"0")}`;
 function draw(){const seen=new Set(load("apt-seen")||[]);
  Q=window.BANK.map((vs,i)=>{let pool=vs.map((x,j)=>j).filter(j=>!seen.has((i+1)+L[j]));if(!pool.length)pool=vs.map((x,j)=>j);const j=pool[Math.floor(Math.random()*pool.length)];return{...vs[j],id:(i+1)+L[j]}})}
 function start(){const name=$("nm").value.trim();if(!name){$("nmerr").textContent="Enter your name to start.";$("nm").focus();return}
- $("nmerr").textContent="";store("apt-name",name);draw();ans=new Array(Q.length).fill(null);cur=0;started=Date.now();end=started+LEN*1000;
+ $("nmerr").textContent="";store("apt-name",name);draw();ans=new Array(Q.length).fill(null);cur=0;started=Date.now();end=started+LEN*1000;qt=new Array(Q.length).fill(0);lastCur=null;enterAt=started;awayLog=[];awayAt=null;blocked=0;
  $("intro").hidden=true;$("test").hidden=false;$("confirm").hidden=true;$("clockl").textContent="Remaining";tick=setInterval(upd,250);upd();render();window.scrollTo(0,0)}
 function upd(){const r=Math.max(0,Math.ceil((end-Date.now())/1000));$("clock").textContent=fmt(r);$("clock").classList.toggle("low",r<=60);if(r<=0)finish()}
-function render(){const x=Q[cur];$("qnum").textContent=`Question ${cur+1} of ${Q.length}`;$("qtype").textContent=x.t;$("qtext").innerHTML=x.q;
+function tickQ(){const now=Date.now();if(lastCur!=null)qt[lastCur]+=(now-enterAt)/1000;enterAt=now;lastCur=cur}
+function render(){tickQ();const x=Q[cur];$("qnum").textContent=`Question ${cur+1} of ${Q.length}`;$("qtype").textContent=x.t;$("qtext").innerHTML=x.q;
  if(x.o)$("qans").innerHTML=`<div class="opts">${x.o.map((o,i)=>`<button class="opt${ans[cur]===i?" on":""}" data-i="${i}"><span class="ov">${"ABCDE"[i]}</span><span>${esc(o)}</span></button>`).join("")}</div>`;
  else{$("qans").innerHTML=`<div class="num"><input id="ni" inputmode="decimal" autocomplete="off" placeholder="Your answer" value="${esc(ans[cur]??"")}"></div>`;const n=$("ni");n.addEventListener("input",()=>{ans[cur]=n.value;grid()});n.addEventListener("keydown",e=>{if(e.key==="Enter")go(1)})}
  $("back").disabled=cur===0;$("next").textContent=cur===Q.length-1?"Review grid":"Next";grid()}
 function grid(){$("grid").innerHTML=Q.map((_,i)=>`<button class="${answered(i)?"done":""}${i===cur?" cur":""}" data-g="${i}" aria-label="Question ${i+1}">${i+1}</button>`).join("")}
 function go(d){if(cur+d<0||cur+d>=Q.length){if(d>0)ask();return}cur+=d;render()}
 function ask(){const n=Q.filter((_,i)=>!answered(i)).length;$("confirmt").textContent=n?`${n} question${n>1?"s":""} unanswered. Submit anyway?`:"All questions answered. Submit now?";$("confirm").hidden=false;$("confirm").scrollIntoView({behavior:"smooth",block:"nearest"})}
-function finish(){if(!tick)return;clearInterval(tick);tick=null;
+function goneAway(){if(!tick||awayAt)return;awayAt={t:Date.now(),q:cur+1}}
+function cameBack(){if(!awayAt)return;awayLog.push({at:Math.round((awayAt.t-started)/1000),q:awayAt.q,secs:Math.max(1,Math.round((Date.now()-awayAt.t)/1000))});awayAt=null}
+document.addEventListener("visibilitychange",()=>{document.hidden?goneAway():cameBack()});
+window.addEventListener("blur",goneAway);window.addEventListener("focus",cameBack);
+["copy","cut","contextmenu","dragstart"].forEach(ev=>document.addEventListener(ev,e=>{if(!tick)return;e.preventDefault();blocked++}));
+document.addEventListener("selectstart",e=>{if(tick&&e.target.tagName!=="INPUT")e.preventDefault()});
+const med=a=>{const b=a.filter(v=>v>0).sort((x,y)=>x-y);return b.length?(b.length%2?b[(b.length-1)/2]:(b[b.length/2-1]+b[b.length/2])/2):0};
+function finish(){if(!tick)return;cameBack();tickQ();clearInterval(tick);tick=null;
  const used=Math.min(LEN,Math.round((Date.now()-started)/1000)),score=Q.reduce((t,_,i)=>t+(right(i)?1:0),0),attempted=Q.filter((_,i)=>answered(i)).length;
  const seen=new Set(load("apt-seen")||[]);Q.forEach(x=>seen.add(x.id));store("apt-seen",[...seen]);
  const sid=(crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2));
@@ -138,10 +147,27 @@ function finish(){if(!tick)return;clearInterval(tick);tick=null;
   marks:Q.map((_,i)=>right(i)?"1":answered(i)?"0":"-").join(""),
   answers:Q.map((x,i)=>!answered(i)?"":x.o?"ABCDE"[ans[i]]:String(ans[i]).replace(/[|,]/g,"").trim().slice(0,20)).join("|")};
  const when=new Date(),misses=Q.map((x,i)=>({x,i})).filter(z=>!right(z.i));
- pending.subject=`Reasoning test: ${pending.name}, ${score}/50 (IQ est. ${iq(score)})`;
- pending.message=[`Name: ${pending.name}`,`Taken: ${when.toLocaleString()}`,`Score: ${score} of 50`,`IQ estimate: about ${iq(score)} (Wonderlic-scale conversion, rough)`,`Attempted: ${attempted} of 50`,`Accuracy on attempted: ${attempted?Math.round(100*score/attempted):0}%`,`Time used: ${fmt(used)}`,"",
+ const t=qt.map(v=>Math.round(v)),easyT=med(t.slice(0,20)),hardT=med(t.slice(30,50)),hardIdx=[...Array(10)].map((_,k)=>40+k),hardAtt=hardIdx.filter(i=>answered(i)).length,hardRight=hardIdx.filter(i=>right(i)).length;
+ const ansT=t.filter((v,i)=>answered(i)&&v>0),mean=ansT.reduce((a,b)=>a+b,0)/(ansT.length||1),sd=Math.sqrt(ansT.reduce((a,b)=>a+(b-mean)**2,0)/(ansT.length||1)),cv=mean?sd/mean:0,awayTot=awayLog.reduce((a,b)=>a+b.secs,0);
+ const flags=[];
+ if(awayLog.length)flags.push(`Left the test page ${awayLog.length} time${awayLog.length>1?"s":""} for ${awayTot}s in total`);
+ if(blocked)flags.push(`${blocked} blocked copy, cut or right-click attempt${blocked>1?"s":""}`);
+ if(score>=45)flags.push(`Score of ${score} is very rare in 12 minutes`);
+ if(hardAtt>=8&&hardRight/hardAtt>=0.8)flags.push(`${hardRight} of ${hardAtt} right on the 10 hardest questions`);
+ if(ansT.length>=15&&cv<0.4&&mean>=6)flags.push(`Unusually steady pace (about ${Math.round(mean)}s per answer with little variation)`);
+ if(easyT&&hardT&&hardT/easyT<1.3&&hardAtt>=6&&hardRight/hardAtt>=0.7)flags.push(`No slowdown on hard questions (median ${easyT}s on Q1 to 20 against ${hardT}s on Q31 to 50) with high accuracy`);
+ pending.flags=flags.join("; ");
+ pending.times=t.join(",");
+ const integrity=["Integrity checks",flags.length?flags.map(f=>`  FLAG: ${f}`).join("\n"):"  No flags.",
+  `  Times left the page: ${awayLog.length}${awayLog.length?` (${awayLog.map(a=>`Q${a.q} at ${fmt(a.at)} for ${a.secs}s`).join("; ")})`:""}`,
+  `  Blocked copy or right-click attempts: ${blocked}`,
+  `  Median seconds per question: Q1 to 20 = ${easyT}, Q31 to 50 = ${hardT}`,
+  `  Hardest 10 (Q41 to 50): ${hardRight} right of ${hardAtt} attempted`,
+  "  Note: flags are signals for a closer look. A phone used as a second device leaves no trace on this page."].join("\n");
+ pending.subject=`${flags.length?"[CHECK] ":""}Reasoning test: ${pending.name}, ${score}/50 (IQ est. ${iq(score)})`;
+ pending.message=[`Name: ${pending.name}`,`Taken: ${when.toLocaleString()}`,`Score: ${score} of 50`,`IQ estimate: about ${iq(score)} (Wonderlic-scale conversion, rough)`,`Attempted: ${attempted} of 50`,`Accuracy on attempted: ${attempted?Math.round(100*score/attempted):0}%`,`Time used: ${fmt(used)}`,"",integrity,"",
   `Missed or skipped (${misses.length}):`,...misses.map(({x,i})=>`\nQ${i+1} [${x.id}] ${x.t}: ${plain(x.q)}\n   Answer given: ${!answered(i)?"skipped":x.o?x.o[ans[i]]:ans[i]}   Correct: ${x.o?x.o[x.a]:x.a}`),
-  "","Raw record",`Form: ${pending.form}`,`Marks: ${pending.marks}`].join("\n");
+  "","Raw record",`Form: ${pending.form}`,`Marks: ${pending.marks}`,`Seconds per question: ${pending.times}`].join("\n");
  store("apt-pending",pending);
  $("test").hidden=true;$("done").hidden=false;$("clockl").textContent="Time used";$("clock").textContent=fmt(used);$("clock").classList.remove("low");
  $("thanks").textContent=`Thanks, ${pending.name.split(" ")[0]}. Your test is in.`;
