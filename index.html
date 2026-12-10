@@ -184,7 +184,7 @@ function showProfile(st,score,attempted){const p=profileOf(st,score,attempted),e
  const txt=`My reasoning profile\n\nStrongest areas: ${names.join(" and ")}.\n${p.top.map(k=>`${k.name}: ${k.good}`).join("\n")}${p.grow?`\n\nNext edge: ${p.grow.name}. ${p.grow.grow}`:""}\n\n${p.style}`;
  $("mailme").addEventListener("click",()=>{location.href="mailto:?subject="+encodeURIComponent("My reasoning profile")+"&body="+encodeURIComponent(txt)});
  $("copyme").addEventListener("click",async()=>{try{await navigator.clipboard.writeText(txt);$("copied").textContent="Copied."}catch(e){$("copied").textContent="Couldn't copy on this device."}})}
-const med=a=>{const b=a.filter(v=>v>0).sort((x,y)=>x-y);return b.length?(b.length%2?b[(b.length-1)/2]:(b[b.length/2-1]+b[b.length/2])/2):0};
+const med=a=>{const b=a.filter(v=>v>0).sort((x,y)=>x-y);return b.length?Math.round((b.length%2?b[(b.length-1)/2]:(b[b.length/2-1]+b[b.length/2])/2)*10)/10:0};
 function finish(){if(!tick)return;cameBack();tickQ();clearInterval(tick);tick=null;
  const used=Math.min(LEN,Math.round((Date.now()-started)/1000)),score=Q.reduce((t,_,i)=>t+(right(i)?1:0),0),attempted=Q.filter((_,i)=>answered(i)).length;
  const seen=new Set(load("apt-seen")||[]);Q.forEach(x=>seen.add(x.id));store("apt-seen",[...seen]);
