@@ -61,7 +61,7 @@ rng=random.Random(7)
 ordinal=['first','second','third','fourth','fifth']
 for i in range(10):
     names,desc,s,pos=gen_order(5,rng)
-    add("Logic",5,f"Five runners finished a race with no ties. {' '.join(desc)} Who finished {ordinal[pos-1]}?",
+    add("Logic",5,f"Five runners, {', '.join(sorted(names)[:-1])} and {sorted(names)[-1]}, finished a race with no ties. {' '.join(desc)} Who finished {ordinal[pos-1]}?",
         sorted(names),s[pos-1],"Order: "+", ".join(s)+".")
 # three-premise syllogisms (must be true), checked by brute force over small worlds
 def check_syl(prem,concl,sets=("A","B","C")):
