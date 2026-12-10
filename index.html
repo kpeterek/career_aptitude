@@ -109,8 +109,8 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--grn);outline-of
 </section>
 
 </div>
-<script src="config.js?v=6"></script>
-<script src="bank.js?v=6"></script>
+<script src="config.js?v=7"></script>
+<script src="bank.js?v=7"></script>
 <script>
 {
 const CFG=window.APT||{},EP=(CFG.endpoint||"").trim(),SHEET=/^https?:\/\//.test(EP)&&!EP.includes("PASTE_"),KEY=(CFG.web3formsKey||"").trim(),MAIL=/^[0-9a-f-]{20,}$/i.test(KEY),LIVE=SHEET||MAIL;
@@ -129,7 +129,10 @@ function draw(){const seen=new Set(load("apt-seen")||[]),B=window.BANK,BP=window
  const pick=list=>{let c=list.filter(x=>!used.has(x.id)&&!seen.has(x.id));if(!c.length)c=list.filter(x=>!used.has(x.id));return c.length?c[Math.floor(Math.random()*c.length)]:null};
  const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
  Q=[];for(let lvl=1;lvl<=5;lvl++){const slots=[];for(const t in BP)for(let k=0;k<BP[t][lvl-1];k++)slots.push(t);
-  for(const t of shuffle(slots)){const x=pick(pools[t+"|"+lvl]||[])||pick([...(pools[t+"|"+(lvl-1)]||[]),...(pools[t+"|"+(lvl+1)]||[])])||pick(B.filter(y=>y.r===lvl))||pick(B);used.add(x.id);Q.push(x)}}}
+  for(const t of shuffle(slots)){const x=pick(pools[t+"|"+lvl]||[])||pick([...(pools[t+"|"+(lvl-1)]||[]),...(pools[t+"|"+(lvl+1)]||[])])||pick(B.filter(y=>y.r===lvl))||pick(B);used.add(x.id);Q.push(present(x,shuffle))}}}
+const SCALES=[["Similar","Contradictory","Unrelated"],["True","False","Not certain"],["True","False","Cannot tell"]];
+function present(x,shuffle){if(!x.o)return{...x,perm:null};const fixed=SCALES.some(sc=>sc.length===x.o.length&&sc.every((v,i)=>v===x.o[i]));
+ const perm=fixed?x.o.map((_,i)=>i):shuffle(x.o.map((_,i)=>i));return{...x,o:perm.map(i=>x.o[i]),a:perm.indexOf(x.a),perm}}
 function start(){const name=$("nm").value.trim();if(!name){$("nmerr").textContent="Enter your name to start.";$("nm").focus();return}
  $("nmerr").textContent="";store("apt-name",name);draw();ans=new Array(Q.length).fill(null);cur=0;started=Date.now();end=started+LEN*1000;qt=new Array(Q.length).fill(0);lastCur=null;enterAt=started;awayLog=[];awayAt=null;blocked=0;
  $("intro").hidden=true;$("test").hidden=false;$("confirm").hidden=true;$("clockl").textContent="Remaining";tick=setInterval(upd,250);upd();render();window.scrollTo(0,0)}
@@ -171,11 +174,17 @@ function finish(){if(!tick)return;cameBack();tickQ();clearInterval(tick);tick=nu
  const sid=(crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2));
  pending={sid,name:load("apt-name")||"",score,attempted,used,form:Q.map(x=>x.id).join(","),
   marks:Q.map((_,i)=>right(i)?"1":answered(i)?"0":"-").join(""),
-  answers:Q.map((x,i)=>!answered(i)?"":x.o?"ABCDE"[ans[i]]:String(ans[i]).replace(/[|,]/g,"").trim().slice(0,20)).join("|")};
+  answers:Q.map((x,i)=>!answered(i)?"":x.o?"ABCDE"[x.perm[ans[i]]]:String(ans[i]).replace(/[|,]/g,"").trim().slice(0,20)).join("|")};
  const when=new Date(),misses=Q.map((x,i)=>({x,i})).filter(z=>!right(z.i));
- const t=qt.map(v=>Math.round(v)),easyT=med(t.slice(0,20)),hardT=med(t.slice(30,50)),hardIdx=[...Array(10)].map((_,k)=>40+k),hardAtt=hardIdx.filter(i=>answered(i)).length,hardRight=hardIdx.filter(i=>right(i)).length;
+ const t=qt.map(v=>Math.round(v*10)/10),easyT=med(t.slice(0,20)),hardT=med(t.slice(30,50)),hardIdx=[...Array(10)].map((_,k)=>40+k),hardAtt=hardIdx.filter(i=>answered(i)).length,hardRight=hardIdx.filter(i=>right(i)).length;
  const ansT=t.filter((v,i)=>answered(i)&&v>0),mean=ansT.reduce((a,b)=>a+b,0)/(ansT.length||1),sd=Math.sqrt(ansT.reduce((a,b)=>a+(b-mean)**2,0)/(ansT.length||1)),cv=mean?sd/mean:0,awayTot=awayLog.reduce((a,b)=>a+b.secs,0);
+ const tAns=t.filter((v,i)=>answered(i)),medAns=med(tAns),mcIdx=Q.map((x,i)=>i).filter(i=>Q[i].o&&answered(i)),posCount=[0,0,0,0,0];mcIdx.forEach(i=>posCount[ans[i]]++);
+ const topPos=posCount.indexOf(Math.max(...posCount)),topShare=mcIdx.length?posCount[topPos]/mcIdx.length:0;
+ const adj=Math.max(0,score-Q.reduce((s,x,i)=>s+(x.o&&answered(i)&&!right(i)?1/(x.o.length-1):0),0)),adjR=Math.round(adj*10)/10;
  const flags=[];
+ if(attempted>=10&&medAns<4)flags.push(`Answered faster than anyone can read (median ${medAns}s per answer)`);
+ if(mcIdx.length>=15&&topShare>=0.6)flags.push(`Chose answer position ${"ABCDE"[topPos]} on ${Math.round(topShare*100)}% of multiple choice answers`);
+ if(score>=8&&adj<score*0.5)flags.push(`Score drops from ${score} to ${adjR} after adjusting for guessing`);
  if(awayLog.length)flags.push(`Left the test page ${awayLog.length} time${awayLog.length>1?"s":""} for ${awayTot}s in total`);
  if(blocked)flags.push(`${blocked} blocked copy, cut or right-click attempt${blocked>1?"s":""}`);
  if(score>=45)flags.push(`Score of ${score} is very rare in 12 minutes`);
@@ -187,7 +196,8 @@ function finish(){if(!tick)return;cameBack();tickQ();clearInterval(tick);tick=nu
  const integrity=["Integrity checks",flags.length?flags.map(f=>`  FLAG: ${f}`).join("\n"):"  No flags.",
   `  Times left the page: ${awayLog.length}${awayLog.length?` (${awayLog.map(a=>`Q${a.q} at ${fmt(a.at)} for ${a.secs}s`).join("; ")})`:""}`,
   `  Blocked copy or right-click attempts: ${blocked}`,
-  `  Median seconds per question: Q1 to 20 = ${easyT}, Q31 to 50 = ${hardT}`,
+  `  Median seconds per answer: ${medAns}; Q1 to 20 = ${easyT||"not reached"}, Q31 to 50 = ${hardT||"not reached"}`,
+  `  Guessing-adjusted score: ${adjR} (about IQ ${iq(Math.round(adj))}). This subtracts the points expected from lucky guesses on wrong multiple choice answers.`,
   `  Hardest 10 (Q41 to 50): ${hardRight} right of ${hardAtt} attempted`,
   "  Note: flags are signals for a closer look. A phone used as a second device leaves no trace on this page."].join("\n");
  pending.subject=`${flags.length?"[CHECK] ":""}Reasoning test: ${pending.name}, ${score}/50 (IQ est. ${iq(score)})`;
