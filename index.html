@@ -111,8 +111,8 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--grn);outline-of
 </section>
 
 </div>
-<script src="config.js?v=10"></script>
-<script src="bank.js?v=10"></script>
+<script src="config.js?v=11"></script>
+<script src="bank.js?v=11"></script>
 <script>
 {
 const CFG=window.APT||{},EP=(CFG.endpoint||"").trim(),SHEET=/^https?:\/\//.test(EP)&&!EP.includes("PASTE_"),KEY=(CFG.web3formsKey||"").trim(),MAIL=/^[0-9a-f-]{20,}$/i.test(KEY),LIVE=SHEET||MAIL;
@@ -126,12 +126,16 @@ const num=s=>{s=String(s??"").replace(/[$,\s°%]/g,"");return s===""?NaN:Number(
 const answered=i=>Q[i].o?ans[i]!=null:!isNaN(num(ans[i]));
 const right=i=>Q[i].o?ans[i]===Q[i].a:Math.abs(num(ans[i])-Q[i].a)<1e-6;
 const fmt=s=>`${Math.floor(s/60)}:${String(s%60).padStart(2,"0")}`;
-function draw(){const seen=new Set(load("apt-seen")||[]),B=window.BANK,BP=window.BLUEPRINT,used=new Set(),pools={};
+const FORMCODE=(new URLSearchParams(location.search).get("form")||"").toLowerCase().replace(/[^a-z0-9-]/g,"").slice(0,24);
+function seeded(code){let h=1779033703^code.length;for(let i=0;i<code.length;i++){h=Math.imul(h^code.charCodeAt(i),3432918353);h=h<<13|h>>>19}
+ return function(){h=Math.imul(h^h>>>16,2246822507);h=Math.imul(h^h>>>13,3266489909);h^=h>>>16;return(h>>>0)/4294967296}}
+function draw(){const rnd=FORMCODE?seeded("apt:"+FORMCODE):Math.random,seen=FORMCODE?new Set():new Set(load("apt-seen")||[]),B=window.BANK,BP=window.BLUEPRINT,used=new Set(),fam={},pools={};
  B.forEach(x=>{(pools[x.t+"|"+x.r]=pools[x.t+"|"+x.r]||[]).push(x)});
- const pick=list=>{let c=list.filter(x=>!used.has(x.id)&&!seen.has(x.id));if(!c.length)c=list.filter(x=>!used.has(x.id));return c.length?c[Math.floor(Math.random()*c.length)]:null};
- const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+ const okFam=x=>(fam[x.f]||0)<(x.fc||1);
+ const pick=list=>{const avail=list.filter(x=>!used.has(x.id));let c=avail.filter(x=>okFam(x)&&!seen.has(x.id));if(!c.length)c=avail.filter(okFam);if(!c.length)c=avail.filter(x=>!seen.has(x.id));if(!c.length)c=avail;return c.length?c[Math.floor(rnd()*c.length)]:null};
+ const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
  Q=[];for(let lvl=1;lvl<=5;lvl++){const slots=[];for(const t in BP)for(let k=0;k<BP[t][lvl-1];k++)slots.push(t);
-  for(const t of shuffle(slots)){const x=pick(pools[t+"|"+lvl]||[])||pick([...(pools[t+"|"+(lvl-1)]||[]),...(pools[t+"|"+(lvl+1)]||[])])||pick(B.filter(y=>y.r===lvl))||pick(B);used.add(x.id);Q.push(present(x,shuffle))}}}
+  for(const t of shuffle(slots)){const x=pick(pools[t+"|"+lvl]||[])||pick([...(pools[t+"|"+(lvl-1)]||[]),...(pools[t+"|"+(lvl+1)]||[])])||pick(B.filter(y=>y.r===lvl))||pick(B);used.add(x.id);fam[x.f]=(fam[x.f]||0)+1;Q.push(present(x,shuffle))}}}
 const SCALES=[["Similar","Contradictory","Unrelated"],["True","False","Not certain"],["True","False","Cannot tell"]];
 function present(x,shuffle){if(!x.o)return{...x,perm:null};const fixed=SCALES.some(sc=>sc.length===x.o.length&&sc.every((v,i)=>v===x.o[i]));
  const perm=fixed?x.o.map((_,i)=>i):shuffle(x.o.map((_,i)=>i));return{...x,o:perm.map(i=>x.o[i]),a:perm.indexOf(x.a),perm}}
@@ -189,7 +193,7 @@ function finish(){if(!tick)return;cameBack();tickQ();clearInterval(tick);tick=nu
  const used=Math.min(LEN,Math.round((Date.now()-started)/1000)),score=Q.reduce((t,_,i)=>t+(right(i)?1:0),0),attempted=Q.filter((_,i)=>answered(i)).length;
  const seen=new Set(load("apt-seen")||[]);Q.forEach(x=>seen.add(x.id));store("apt-seen",[...seen]);
  const sid=(crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2));
- pending={sid,name:load("apt-name")||"",score,attempted,used,form:Q.map(x=>x.id).join(","),
+ pending={sid,formCode:FORMCODE,name:load("apt-name")||"",score,attempted,used,form:Q.map(x=>x.id).join(","),
   marks:Q.map((_,i)=>right(i)?"1":answered(i)?"0":"-").join(""),
   answers:Q.map((x,i)=>!answered(i)?"":x.o?"ABCDE"[x.perm[ans[i]]]:String(ans[i]).replace(/[|,]/g,"").trim().slice(0,20)).join("|")};
  const st=skillStats(),prof=profileOf(st,score,attempted),SHOWPROF=CFG.showProfile??CFG.showCareers;
@@ -220,7 +224,7 @@ function finish(){if(!tick)return;cameBack();tickQ();clearInterval(tick);tick=nu
   "  Note: flags are signals for a closer look. A phone used as a second device leaves no trace on this page."].join("\n");
  pending.subject=`${flags.length?"[CHECK] ":""}Reasoning test: ${pending.name}, ${score}/50 (IQ est. ${iq(score)})`;
  pending.message=[`Name: ${pending.name}`,`Taken: ${when.toLocaleString()}`,`Score: ${score} of 50`,`IQ estimate: about ${iq(score)} (Wonderlic-scale conversion, rough)`,`Shown to taker: ${[CFG.showScore?"score":"",SHOWPROF?`reasoning profile (strengths: ${prof.top.map(k=>k.name).join(", ")}${prof.grow?`; next edge: ${prof.grow.name}`:""})`:""].filter(Boolean).join(" and ")||"thank-you message only"}`,
-  `By skill (right of attempted): ${st.map(k=>`${k.name} ${k.right}/${k.att}`).join(", ")}`,`Attempted: ${attempted} of 50`,`Accuracy on attempted: ${attempted?Math.round(100*score/attempted):0}%`,`Time used: ${fmt(used)}`,"",integrity,"",
+  `By skill (right of attempted): ${st.map(k=>`${k.name} ${k.right}/${k.att}`).join(", ")}`,`Form: ${FORMCODE?`shared form "${FORMCODE}" (everyone using this link gets the same questions)`:"random form"}`,`Attempted: ${attempted} of 50`,`Accuracy on attempted: ${attempted?Math.round(100*score/attempted):0}%`,`Time used: ${fmt(used)}`,"",integrity,"",
   `Missed or skipped (${misses.length}):`,...misses.map(({x,i})=>`\nQ${i+1} [${x.id}] ${x.t}: ${plain(x.q)}\n   Answer given: ${!answered(i)?"skipped":x.o?x.o[ans[i]]:ans[i]}   Correct: ${x.o?x.o[x.a]:x.a}`),
   "","Raw record",`Form: ${pending.form}`,`Marks: ${pending.marks}`,`Seconds per question: ${pending.times}`].join("\n");
  store("apt-pending",pending);
