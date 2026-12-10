@@ -77,13 +77,13 @@ tbody tr{cursor:pointer}tbody tr:hover,tbody tr.sel{background:var(--grnbg)}
   <p class="mute" style="margin-top:22px">IQ estimates use the Wonderlic to IQ pairing in Gottfredson (1997): 10 = 80, 20 = 100, 30 = 120, 40 = 138; above 40 is extrapolated at 2 points per question. These questions are unnormed, so treat the figures as rough.</p>
 </section>
 </div>
-<script src="config.js?v=4"></script>
-<script src="bank.js?v=4"></script>
+<script src="config.js?v=5"></script>
+<script src="bank.js?v=5"></script>
 <script>
 {
 const EP=((window.APT||{}).endpoint||"").trim(),$=id=>document.getElementById(id),esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const L="abcd";let rows=[],sel=-1;
-const item=id=>{const m=/^(\d+)([abcd])$/.exec(String(id));if(!m)return null;const s=window.BANK[+m[1]-1];return s?s[L.indexOf(m[2])]:null};
+const BYID=new Map((window.BANK||[]).map(x=>[x.id,x])),item=id=>BYID.get(String(id))||null;
 const iq=w=>{const p=[[10,80],[15,90],[20,100],[25,110],[30,120],[35,128],[40,138]];if(w<=10)return 80-2*(10-w);if(w>=40)return 138+2*(w-40);for(let k=1;k<p.length;k++)if(w<=p[k][0]){const[a,b]=p[k-1],[c,d]=p[k];return Math.round(b+(d-b)*(w-a)/(c-a))}};
 const fmt=s=>`${Math.floor(s/60)}:${String(Math.round(s%60)).padStart(2,"0")}`;
 const strip=s=>String(s).replace(/<table[\s\S]*<\/table>/,"").replace(/<[^>]+>/g,"").replace(/\s+/g," ").trim();
