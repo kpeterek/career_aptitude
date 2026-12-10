@@ -106,7 +106,9 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--grn);outline-of
 <script src="bank.js"></script>
 <script>
 {
-const CFG=window.APT||{},EP=(CFG.endpoint||"").trim(),LIVE=/^https?:\/\//.test(EP)&&!EP.includes("PASTE_");
+const CFG=window.APT||{},EP=(CFG.endpoint||"").trim(),SHEET=/^https?:\/\//.test(EP)&&!EP.includes("PASTE_"),KEY=(CFG.web3formsKey||"").trim(),MAIL=/^[0-9a-f-]{20,}$/i.test(KEY),LIVE=SHEET||MAIL;
+const iq=w=>{const p=[[10,80],[15,90],[20,100],[25,110],[30,120],[35,128],[40,138]];if(w<=10)return 80-2*(10-w);if(w>=40)return 138+2*(w-40);for(let k=1;k<p.length;k++)if(w<=p[k][0]){const[a,b]=p[k-1],[c,d]=p[k];return Math.round(b+(d-b)*(w-a)/(c-a))}};
+const plain=s=>String(s).replace(/<\/td><td>/g,"  |  ").replace(/<\/tr>/g,"\n").replace(/<[^>]+>/g," ").replace(/[ \t]+/g," ").replace(/ *\n */g,"\n").trim();
 const LEN=720,$=id=>document.getElementById(id),esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const L="abcd";let Q=[],ans=[],cur=0,end=0,tick=null,started=0,pending=null;
 function store(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
@@ -135,18 +137,26 @@ function finish(){if(!tick)return;clearInterval(tick);tick=null;
  pending={sid,name:load("apt-name")||"",score,attempted,used,form:Q.map(x=>x.id).join(","),
   marks:Q.map((_,i)=>right(i)?"1":answered(i)?"0":"-").join(""),
   answers:Q.map((x,i)=>!answered(i)?"":x.o?"ABCDE"[ans[i]]:String(ans[i]).replace(/[|,]/g,"").trim().slice(0,20)).join("|")};
+ const when=new Date(),misses=Q.map((x,i)=>({x,i})).filter(z=>!right(z.i));
+ pending.subject=`Reasoning test: ${pending.name}, ${score}/50 (IQ est. ${iq(score)})`;
+ pending.message=[`Name: ${pending.name}`,`Taken: ${when.toLocaleString()}`,`Score: ${score} of 50`,`IQ estimate: about ${iq(score)} (Wonderlic-scale conversion, rough)`,`Attempted: ${attempted} of 50`,`Accuracy on attempted: ${attempted?Math.round(100*score/attempted):0}%`,`Time used: ${fmt(used)}`,"",
+  `Missed or skipped (${misses.length}):`,...misses.map(({x,i})=>`\nQ${i+1} [${x.id}] ${x.t}: ${plain(x.q)}\n   Answer given: ${!answered(i)?"skipped":x.o?x.o[ans[i]]:ans[i]}   Correct: ${x.o?x.o[x.a]:x.a}`),
+  "","Raw record",`Form: ${pending.form}`,`Marks: ${pending.marks}`].join("\n");
  store("apt-pending",pending);
  $("test").hidden=true;$("done").hidden=false;$("clockl").textContent="Time used";$("clock").textContent=fmt(used);$("clock").classList.remove("low");
  $("thanks").textContent=`Thanks, ${pending.name.split(" ")[0]}. Your test is in.`;
  if(CFG.showScore){$("score").hidden=false;$("score").innerHTML=`${score}<small> / 50</small>`}
  window.scrollTo(0,0);send()}
 async function send(){if(!pending)return;const st=$("status");$("retry").hidden=true;st.className="status";
- if(!LIVE){st.className="status bad";st.textContent="This test isn't connected to a results sheet yet, so your answers were not sent. Let the organizer know.";return}
- st.textContent="Sending your answers…";const body=JSON.stringify(pending);let ok=false;
- try{const r=await fetch(EP,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body});const j=await r.json();ok=!!j.ok}
- catch(e){try{await fetch(EP,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain;charset=utf-8"},body});ok=true}catch(e2){ok=false}}
+ if(!LIVE){st.className="status bad";st.textContent="This test isn't connected to a results inbox yet, so your answers were not sent. Let the organizer know.";return}
+ st.textContent="Sending your answers…";
+ if(MAIL&&!pending.mailed){try{const r=await fetch("https://api.web3forms.com/submit",{method:"POST",headers:{"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify({access_key:KEY,subject:pending.subject,from_name:"Reasoning test",name:pending.name,message:pending.message})});const j=await r.json();if(j.success)pending.mailed=true}catch(e){}}
+ if(SHEET&&!pending.sheeted){const body=JSON.stringify(pending);
+  try{const r=await fetch(EP,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body});const j=await r.json();if(j.ok)pending.sheeted=true}
+  catch(e){try{await fetch(EP,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain;charset=utf-8"},body});pending.sheeted=true}catch(e2){}}}
+ const ok=(!MAIL||pending.mailed)&&(!SHEET||pending.sheeted);
  if(ok){st.textContent="Submitted. You can close this page.";pending=null;try{localStorage.removeItem("apt-pending")}catch(e){}}
- else{st.className="status bad";st.textContent="Your answers didn't send. Check your connection and try again.";$("retry").hidden=false}}
+ else{store("apt-pending",pending);st.className="status bad";st.textContent="Your answers didn't send. Check your connection and try again.";$("retry").hidden=false}}
 $("start").addEventListener("click",start);$("nm").addEventListener("keydown",e=>{if(e.key==="Enter")start()});
 $("back").addEventListener("click",()=>go(-1));$("next").addEventListener("click",()=>go(1));$("finish").addEventListener("click",ask);
 $("keep").addEventListener("click",()=>{$("confirm").hidden=true});$("submitnow").addEventListener("click",finish);$("retry").addEventListener("click",send);
@@ -154,7 +164,7 @@ $("qans").addEventListener("click",e=>{const b=e.target.closest(".opt");if(!b)re
 $("grid").addEventListener("click",e=>{const b=e.target.closest("[data-g]");if(!b)return;cur=+b.dataset.g;render()});
 document.addEventListener("keydown",e=>{if($("test").hidden||e.target.tagName==="INPUT")return;if(e.key==="ArrowRight")go(1);if(e.key==="ArrowLeft")go(-1);const k="abcde".indexOf(e.key.toLowerCase());if(k>=0&&Q[cur].o&&k<Q[cur].o.length){ans[cur]=k;render();setTimeout(()=>go(1),180)}});
 const nm=load("apt-name");if(nm)$("nm").value=nm;
-if(!LIVE)$("cfg").textContent="Setup note: no results endpoint is set in config.js, so answers won't be saved.";
+if(!LIVE)$("cfg").textContent="Setup note: no results destination is set in config.js, so answers won't be saved.";
 const p=load("apt-pending");if(p&&p.sid){pending=p;$("intro").hidden=true;$("done").hidden=false;$("thanks").textContent="You have a test that hasn't been sent yet.";$("clockl").textContent="";send()}
 }
 </script>

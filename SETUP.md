@@ -1,59 +1,56 @@
 # Twelve Minute Reasoning Test: setup
 
-About 10 minutes on a computer. The GitHub side is already set up; you only need to create the Google Sheet and paste its address into `config.js`.
+Takers see only the test and a thank-you message. Each result is emailed to you with the person's score, an IQ estimate, and every question they missed.
 
-## What's in the folder
+## Files
 
-| File | Goes where | What it does |
-|---|---|---|
-| index.html | GitHub (already uploaded) | The test page you send to people. It never shows anything about IQ. |
-| admin.html | GitHub (already uploaded) | Your results page, locked by a passcode. IQ estimates appear only here. |
-| bank.js | GitHub (already uploaded) | The 200 questions: 50 slots with 4 versions each. Each test draws one version per slot. |
-| config.js | GitHub (already uploaded) | One line you edit: the address results are sent to. |
-| apps-script/Code.gs | Google Sheet | Receives results and writes them to the sheet. |
+| File | What it does |
+|---|---|
+| index.html | The test page you send to people. It never shows anything about IQ. |
+| bank.js | The 200 questions: 50 slots with 4 versions each. Each test draws one version per slot. |
+| config.js | Where results go. You paste one key here. |
+| admin.html | Optional results dashboard. It works only with the Google Sheet option below. |
+| apps-script/Code.gs | Optional Google Sheet backend for admin.html. |
 
-## 1. Create the results sheet (Google)
+## 1. Turn on GitHub Pages
 
-1. Create a new Google Sheet. Name it something like "Reasoning test results".
-2. Open **Extensions > Apps Script**. Delete the starter code, paste in all of `Code.gs`, and save.
-3. Click the gear icon (**Project Settings**). Under **Script Properties**, add:
-   - Property: `ADMIN_KEY`
-   - Value: a passcode of your choice. You'll type it on the admin page.
-4. Click **Deploy > New deployment**. Choose the type **Web app** and set:
-   - Execute as: **Me**
-   - Who has access: **Anyone**
-5. Click **Deploy** and approve the permissions. Google warns that the app is unverified; choose **Advanced**, then **Go to (project name)**.
-6. Copy the **Web app URL**. It ends in `/exec`.
+1. Go to https://github.com/kpeterek/career_aptitude/settings/pages
+2. Under **Build and deployment**, set Source to **Deploy from a branch**.
+3. Set Branch to **main** and the folder to **/ (root)**, then click **Save**.
+4. After a minute or two, the test is live at https://kpeterek.github.io/career_aptitude/
 
-## 2. Connect the site
+## 2. Get results by email
 
-Open `config.js` in this repository (pencil icon to edit on GitHub) and paste that URL between the quotes after `endpoint:`.
+1. Go to https://web3forms.com, enter the email address where you want results, and request an access key. No account or card is needed. The free plan allows 250 submissions a month.
+2. The key arrives by email. It looks like `a1b2c3d4-e5f6-7890-abcd-ef1234567890`.
+3. Open `config.js` in this repository on GitHub, click the pencil icon, paste the key between the quotes after `web3formsKey:`, and click **Commit changes**.
 
-To show takers their raw score out of 50 when they finish, change `showScore` to `true`. They never see IQ figures either way.
+The key only lets a page send email to your address, so it is safe to keep in public code.
 
-## 3. GitHub Pages
+## 3. Test it yourself
 
-Already done. The site is published from the `main` branch of this repository at
-`https://kpeterek.github.io/career_aptitude/`.
+1. Open https://kpeterek.github.io/career_aptitude/, enter your name, answer a few questions, and press **Finish**. The page should say "Submitted."
+2. Check your inbox for "Reasoning test: (name), (score)/50". Check spam the first time; Web3Forms sends from a shared address.
 
-After you edit `config.js` on GitHub and commit, the site updates within a minute or two.
+## 4. Share it
 
-## 4. Test it yourself
-
-1. Open the test link, enter your name, answer a few questions, and press **Finish**. The page should say "Submitted."
-2. Check that a row appeared in the **Results** tab of your Google Sheet.
-3. Open `https://kpeterek.github.io/career_aptitude/admin.html`, enter your passcode, and confirm you can see the row.
-4. Delete your test row from the sheet if you don't want it counted.
-
-## 5. Share it
-
-Send colleagues the main link only: `https://kpeterek.github.io/career_aptitude/`.
+Send colleagues https://kpeterek.github.io/career_aptitude/ only.
 
 ## Notes
 
-- **The admin page can be found by name.** Anyone who guesses `admin.html` sees only a passcode box, because the data needs your passcode.
-- **The questions are public.** A public repository exposes `bank.js`, answers included. That's fine for a handful of colleagues; just don't send the repository link around.
+- **What takers see:** the test, then a thank-you message. To show them their raw score out of 50, set `showScore` to `true` in config.js. They never see IQ figures on screen.
+- **The code is public.** A public repository exposes `bank.js` (answers included) and the score conversion in the page code. That's fine for a handful of colleagues; just don't send the repository link around.
 - **Retakes:** each device avoids the question versions it has already seen, until it runs out.
-- **Changing Code.gs later:** edits only take effect after **Deploy > Manage deployments > Edit > Version: New version > Deploy**. The URL stays the same.
-- **Changing the passcode:** edit `ADMIN_KEY` in Script Properties. No redeploy is needed.
-- **Raw data:** everything is also in your Google Sheet. The "Form", "Marks" and "Answers" columns list the questions each person got, whether each was right (1), wrong (0) or skipped (-), and what they answered.
+- **If a send fails,** the page keeps the result and retries when the person presses "Try sending again" or reopens the page on the same device.
+
+## Optional: Google Sheet and admin dashboard
+
+Use this only if you want a results table at `/admin.html` in addition to the emails.
+
+1. Create a Google Sheet. Open **Extensions > Apps Script**, replace the starter code with all of `apps-script/Code.gs`, and save.
+2. Click the gear icon (**Project Settings**). Under **Script Properties**, add `ADMIN_KEY` with a passcode of your choice.
+3. Click **Deploy > New deployment**, choose the type **Web app**, set Execute as **Me** and Who has access **Anyone**, then click **Deploy** and approve the permissions. When Google warns that the app is unverified, choose **Advanced**, then **Go to (project name)**.
+4. Copy the Web app URL (it ends in `/exec`) and paste it after `endpoint:` in config.js.
+5. Open https://kpeterek.github.io/career_aptitude/admin.html and enter your passcode.
+
+Edits to Code.gs take effect only after **Deploy > Manage deployments > Edit > Version: New version > Deploy**.
