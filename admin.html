@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Test Results</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: clinical results desk
+   IDEA: the proctor's marked-up score ledger
+   PICTURE: score distribution strip plus the ledger table
+   COLOUR and TYPE: same paper, ink and answer-sheet green as the test; Public Sans
+   LAYOUT: passcode gate, then stats, ledger, person detail, hardest questions */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#111312);--ink:light-dark(#141414,#eceee9);--mute:light-dark(#62665f,#a3a89f);--line:light-dark(#dfe2dc,#2b2f2b);--grn:light-dark(#2f7a4f,#6fc495);--grnbg:light-dark(#eaf3ec,#17251d);--red:light-dark(#c63a22,#ff7a5e);--card:light-dark(#f6f7f4,#191c1a)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Public Sans",system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1000px;margin:0 auto;padding:clamp(20px,4vw,48px) max(5vw,16px) 64px}
+h1{font-size:clamp(30px,6vw,42px);line-height:1.05;margin:0 0 6px;font-weight:800}
+h2{font-size:22px;margin:32px 0 12px}
+p{margin:0 0 12px}.mute{color:var(--mute);font-size:14px}
+button{font:inherit;cursor:pointer;border-radius:10px;min-height:44px;padding:10px 18px;border:1.5px solid var(--ink);background:var(--bg);color:var(--ink)}
+button.pri{background:var(--ink);color:var(--bg);font-weight:600}
+button:focus-visible,input:focus-visible,tr:focus-visible{outline:3px solid var(--grn);outline-offset:2px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<style>
+.top{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;border-bottom:2px solid var(--ink);padding-bottom:14px;margin-bottom:22px}
+.gate{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.gate input{font:inherit;font-size:16px;min-height:44px;padding:8px 12px;border:1.5px solid var(--ink);border-radius:10px;background:var(--bg);color:var(--ink);width:220px}
+.msg{color:var(--mute);margin:10px 0}
+</style>
+<header class="top">
+  <div><h1>Test results</h1><p class="mute">Organizer view. IQ figures appear only here.</p></div>
+  <div class="gate" id="gate"><input id="key" type="password" placeholder="Passcode" autocomplete="current-password"><button class="pri" id="go">Open</button></div>
+  <div class="gate" id="tools" hidden><button id="refresh">Refresh</button><button id="lock">Lock</button></div>
+</header>
+<p class="msg" id="msg">Enter the passcode you set as ADMIN_KEY in Apps Script.</p>
+
+<style>
+.stats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.stats div{background:var(--card);border-radius:10px;padding:12px;font-size:13px;color:var(--mute)}.stats b{display:block;font-size:26px;color:var(--ink);font-variant-numeric:tabular-nums;line-height:1.2}
+@media(max-width:700px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.strip{position:relative;height:64px;margin:22px 0 34px;border-bottom:2px solid var(--ink)}
+.strip i{position:absolute;bottom:0;width:12px;height:12px;border-radius:50%;background:var(--grn);transform:translateX(-50%)}
+.strip span{position:absolute;bottom:-24px;font-size:12px;color:var(--mute);transform:translateX(-50%);white-space:nowrap}
+.strip em{position:absolute;bottom:0;width:0;height:64px;border-left:1px dashed var(--line);font-style:normal}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--mute);font-weight:600}.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tbody tr{cursor:pointer}tbody tr:hover,tbody tr.sel{background:var(--grnbg)}
+@media(max-width:640px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mute)}}
+</style>
+<section id="main" hidden>
+  <div class="stats" id="stats"></div>
+  <div class="strip" id="strip" aria-label="Score distribution"></div>
+  <table class="stack"><thead><tr><th>Name</th><th>Taken</th><th class="n">Score</th><th class="n">IQ est.</th><th class="n">Attempted</th><th class="n">Accuracy</th><th class="n">Time</th></tr></thead><tbody id="tb"></tbody></table>
+  <p class="mute" style="margin-top:10px">Select a row to see that person's answers.</p>
+
+<style>
+.detail{background:var(--card);border-radius:12px;padding:18px;margin-top:18px}
+.detail h3{margin:0 0 4px;font-size:20px}
+.ms{border-top:1px solid var(--line);padding:10px 0;font-size:15px}.ms .tag{font-weight:600}.ms .no{color:var(--red)}.ms .sk{color:var(--mute)}
+.ms table{font-size:13px;margin:6px 0}.ms td{padding:2px 12px 2px 0;border:0}
+.hard div{display:grid;grid-template-columns:3.5em minmax(0,1fr) 5.5em;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:15px}
+.hard i{display:block;height:8px;border-radius:4px;background:var(--red);margin-top:6px}
+</style>
+  <div class="detail" id="detail" hidden></div>
+  <h2>Most missed questions</h2>
+  <p class="mute">Share of people who saw each question and got it wrong or skipped it. Needs at least 2 people per question.</p>
+  <div class="hard" id="hard"></div>
+  <p class="mute" style="margin-top:22px">IQ estimates use the Wonderlic to IQ pairing in Gottfredson (1997): 10 = 80, 20 = 100, 30 = 120, 40 = 138; above 40 is extrapolated at 2 points per question. These questions are unnormed, so treat the figures as rough.</p>
+</section>
+</div>
+<script src="config.js"></script>
+<script src="bank.js"></script>
+<script>
+{
+const EP=((window.APT||{}).endpoint||"").trim(),$=id=>document.getElementById(id),esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const L="abcd";let rows=[],sel=-1;
+const item=id=>{const m=/^(\d+)([abcd])$/.exec(String(id));if(!m)return null;const s=window.BANK[+m[1]-1];return s?s[L.indexOf(m[2])]:null};
+const iq=w=>{const p=[[10,80],[15,90],[20,100],[25,110],[30,120],[35,128],[40,138]];if(w<=10)return 80-2*(10-w);if(w>=40)return 138+2*(w-40);for(let k=1;k<p.length;k++)if(w<=p[k][0]){const[a,b]=p[k-1],[c,d]=p[k];return Math.round(b+(d-b)*(w-a)/(c-a))}};
+const fmt=s=>`${Math.floor(s/60)}:${String(Math.round(s%60)).padStart(2,"0")}`;
+const strip=s=>String(s).replace(/<table[\s\S]*<\/table>/,"").replace(/<[^>]+>/g,"").replace(/\s+/g," ").trim();
+async function fetchRows(key){$("msg").textContent="Loading results…";
+ if(!/^https?:\/\//.test(EP)||EP.includes("PASTE_")){$("msg").textContent="No endpoint set in config.js yet.";return}
+ try{const r=await fetch(EP+(EP.includes("?")?"&":"?")+"key="+encodeURIComponent(key));const j=await r.json();
+  if(!j.ok){$("msg").textContent=j.error==="unauthorized"?"That passcode didn't work.":"The results sheet returned an error.";return false}
+  rows=(j.rows||[]).map(x=>({ts:Number(x.ts)||0,name:String(x.name||"Unnamed"),score:Number(x.score)||0,attempted:Number(x.attempted)||0,used:Number(x.used)||0,form:String(x.form||"").split(","),marks:String(x.marks||""),answers:String(x.answers||"").split("|")})).sort((a,b)=>b.ts-a.ts);
+  try{sessionStorage.setItem("apt-key",key)}catch(e){}
+  $("gate").hidden=true;$("tools").hidden=false;$("main").hidden=false;sel=-1;render();return true}
+ catch(e){$("msg").textContent="Couldn't reach the results sheet. Check the endpoint in config.js.";return false}}
+function render(){if(!rows.length){$("msg").textContent="No results yet.";$("stats").innerHTML="";$("tb").innerHTML="";$("strip").innerHTML="";$("hard").innerHTML="";$("detail").hidden=true;return}
+ $("msg").textContent=`${rows.length} submission${rows.length>1?"s":""}. Last updated ${new Date().toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})}.`;
+ const sc=rows.map(r=>r.score).sort((a,b)=>a-b),avg=sc.reduce((a,b)=>a+b,0)/sc.length,med=sc.length%2?sc[(sc.length-1)/2]:(sc[sc.length/2-1]+sc[sc.length/2])/2,people=new Set(rows.map(r=>r.name.toLowerCase())).size;
+ $("stats").innerHTML=[["People",people],["Submissions",rows.length],["Average score",avg.toFixed(1)],["Median score",med],["Median IQ est.",iq(med)]].map(([l,v])=>`<div><b>${esc(v)}</b>${l}</div>`).join("");
+ $("strip").innerHTML=[10,20,30,40].map(v=>`<em style="left:${v*2}%"></em><span style="left:${v*2}%">${v===20?"20 avg":v}</span>`).join("")+rows.map((r,i)=>{const same=rows.slice(0,i).filter(o=>o.score===r.score).length;return`<i style="left:${Math.min(100,r.score*2)}%;bottom:${same*14}px" title="${esc(r.name)}: ${r.score}"></i>`}).join("");
+ $("tb").innerHTML=rows.map((r,i)=>`<tr data-i="${i}" tabindex="0" class="${i===sel?"sel":""}"><td data-l="Name">${esc(r.name)}</td><td data-l="Taken">${esc(new Date(r.ts).toLocaleString([], {dateStyle:"medium",timeStyle:"short"}))}</td><td class="n" data-l="Score">${r.score}/50</td><td class="n" data-l="IQ est.">${iq(r.score)}</td><td class="n" data-l="Attempted">${r.attempted}</td><td class="n" data-l="Accuracy">${r.attempted?Math.round(100*r.score/r.attempted):0}%</td><td class="n" data-l="Time">${fmt(r.used)}</td></tr>`).join("");
+ const agg={};rows.forEach(r=>r.form.forEach((id,k)=>{const c=r.marks[k];if(!c)return;(agg[id]=agg[id]||{n:0,m:0}).n++;if(c!=="1")agg[id].m++}));
+ const hard=Object.entries(agg).filter(([,v])=>v.n>=2).map(([id,v])=>({id,...v,r:v.m/v.n})).sort((a,b)=>b.r-a.r||b.n-a.n).slice(0,10);
+ $("hard").innerHTML=hard.length?hard.map(h=>{const x=item(h.id);return`<div><span>Q${esc(h.id)}</span><span>${esc(x?strip(x.q).slice(0,110):"Unknown item")}<i style="width:${Math.round(h.r*100)}%"></i></span><span class="n">${Math.round(h.r*100)}% of ${h.n}</span></div>`}).join(""):`<p class="mute">Not enough overlap yet.</p>`;
+ if(sel>=0)detail(sel)}
+function detail(i){sel=i;const r=rows[i];document.querySelectorAll("#tb tr").forEach(t=>t.classList.toggle("sel",+t.dataset.i===i));
+ const list=r.form.map((id,k)=>({id,k,c:r.marks[k],x:item(id),a:r.answers[k]})).filter(z=>z.c!=="1");
+ $("detail").hidden=false;
+ $("detail").innerHTML=`<h3>${esc(r.name)}</h3><p class="mute">${r.score}/50, about IQ ${iq(r.score)}. ${r.attempted} attempted in ${fmt(r.used)}. ${list.length} missed or skipped.</p>`+
+ list.map(z=>{const x=z.x;if(!x)return"";const key=x.o?x.o[x.a]:x.a;const given=!z.a?"":x.o?(x.o["ABCDE".indexOf(z.a)]??z.a):z.a;
+  return`<div class="ms"><span class="tag ${z.c==="-"?"sk":"no"}">Q${z.k+1} ${z.c==="-"?"skipped":"missed"}</span> · ${esc(x.t)}<div>${strip(x.q)===x.q?esc(x.q):x.q}</div><div>Answer given: ${esc(given||"none")}. Correct: <b>${esc(key)}</b></div></div>`}).join("");
+ $("detail").scrollIntoView({behavior:"smooth",block:"nearest"})}
+$("go").addEventListener("click",()=>{const k=$("key").value.trim();if(k)fetchRows(k)});
+$("key").addEventListener("keydown",e=>{if(e.key==="Enter")$("go").click()});
+$("refresh").addEventListener("click",()=>{let k="";try{k=sessionStorage.getItem("apt-key")||""}catch(e){}if(k)fetchRows(k)});
+$("lock").addEventListener("click",()=>{try{sessionStorage.removeItem("apt-key")}catch(e){}rows=[];$("main").hidden=true;$("tools").hidden=true;$("gate").hidden=false;$("key").value="";$("msg").textContent="Locked."});
+$("tb").addEventListener("click",e=>{const t=e.target.closest("tr[data-i]");if(t)detail(+t.dataset.i)});
+$("tb").addEventListener("keydown",e=>{if(e.key==="Enter"){const t=e.target.closest("tr[data-i]");if(t)detail(+t.dataset.i)}});
+let k0="";try{k0=sessionStorage.getItem("apt-key")||""}catch(e){}if(k0)fetchRows(k0);
+}
+</script>
+</body>
+</html>

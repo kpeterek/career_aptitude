@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Twelve Minute Reasoning Test</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: clinical, quiet, timed exam room
+   IDEA: a printed answer booklet with bubble ovals and a proctor's clock
+   PICTURE: the working test itself, clock large at top
+   COLOUR and TYPE: white paper, black ink, answer-sheet green, red only when time runs low; Public Sans
+   LAYOUT: single calm column, question grid below, stacks naturally on phones */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#111312);--ink:light-dark(#141414,#eceee9);--mute:light-dark(#62665f,#a3a89f);--line:light-dark(#dfe2dc,#2b2f2b);--grn:light-dark(#2f7a4f,#6fc495);--grnbg:light-dark(#eaf3ec,#17251d);--red:light-dark(#c63a22,#ff7a5e);--card:light-dark(#f6f7f4,#191c1a)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "Public Sans",system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:760px;margin:0 auto;padding:clamp(20px,4vw,48px) max(5vw,16px) 64px}
+h1{font-size:clamp(30px,6vw,44px);line-height:1.05;margin:0 0 8px;font-weight:800;text-wrap:balance}
+p{margin:0 0 12px}.mute{color:var(--mute);font-size:15px}
+button{font:inherit;cursor:pointer;border-radius:10px;min-height:44px;padding:10px 18px;border:1.5px solid var(--ink);background:var(--bg);color:var(--ink)}
+button.pri{background:var(--ink);color:var(--bg);font-weight:600}button:disabled{opacity:.5;cursor:default}
+button:focus-visible,input:focus-visible{outline:3px solid var(--grn);outline-offset:2px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<style>
+.top{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;border-bottom:2px solid var(--ink);padding-bottom:14px;margin-bottom:22px}
+.clock{font-size:clamp(40px,10vw,64px);font-weight:800;font-variant-numeric:tabular-nums;line-height:1;white-space:nowrap}
+.clock.low{color:var(--red)}.clockl{font-size:13px;color:var(--mute);text-align:right}
+</style>
+<header class="top">
+  <div><h1>Twelve minute reasoning test</h1><p class="mute">50 questions. Work fast; skip anything that stalls you.</p></div>
+  <div><div class="clock" id="clock">12:00</div><div class="clockl" id="clockl">Not started</div></div>
+</header>
+
+<style>
+.intro ul{padding-left:20px;margin:0 0 16px}.intro li{margin-bottom:6px}
+.fld{display:block;font-weight:600;margin:18px 0 6px}
+.txt{font:inherit;font-size:17px;width:100%;max-width:360px;min-height:48px;padding:8px 12px;border:1.5px solid var(--ink);border-radius:10px;background:var(--bg);color:var(--ink)}
+.err{color:var(--red);font-size:15px;min-height:22px;margin:6px 0 10px}
+.note{background:var(--card);border-radius:10px;padding:12px 14px;font-size:15px;margin:14px 0}
+</style>
+<section class="intro" id="intro">
+  <ul>
+    <li>12 minutes for 50 questions. Few people finish, so don't worry if you run out of time.</li>
+    <li>Verbal, numeric, logic and pattern questions. They get harder as you go.</li>
+    <li>Numeric answers: type the number only. No calculator. Scratch paper is fine.</li>
+    <li>Use the grid to jump around. The test submits itself when time runs out.</li>
+  </ul>
+  <label class="fld" for="nm">Your name</label>
+  <input class="txt" id="nm" autocomplete="name" maxlength="80" placeholder="First and last name">
+  <div class="err" id="nmerr"></div>
+  <p class="note">Your name, answers and score are sent to the person who shared this test.</p>
+  <p class="mute" id="cfg"></p>
+  <button class="pri" id="start">Start the clock</button>
+</section>
+
+<style>
+.qhead{display:flex;justify-content:space-between;gap:12px;font-size:14px;color:var(--mute);margin-bottom:8px}
+.qtext{font-size:19px;margin-bottom:18px}
+.qtext table{border-collapse:collapse;font-size:15px;margin-top:10px}.qtext td{padding:4px 14px 4px 0;font-variant-numeric:tabular-nums}
+.opts{display:grid;gap:10px}
+.opt{display:flex;align-items:center;gap:14px;text-align:left;border:1.5px solid var(--line);background:var(--bg);width:100%}
+.opt .ov{flex:none;width:30px;height:22px;border-radius:50%;border:1.5px solid var(--ink);display:grid;place-items:center;font-size:12px;font-weight:600}
+.opt.on{border-color:var(--grn);background:var(--grnbg)}.opt.on .ov{background:var(--grn);border-color:var(--grn);color:#fff}
+.num input{font:inherit;font-size:20px;width:180px;min-height:48px;padding:8px 12px;border:1.5px solid var(--ink);border-radius:10px;background:var(--bg);color:var(--ink)}
+.nav{display:flex;gap:10px;margin:22px 0 18px;flex-wrap:wrap}.nav .sp{flex:1}
+.grid{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:5px}
+.grid button{min-height:34px;padding:0;font-size:13px;border:1px solid var(--line);border-radius:6px}
+.grid button.done{background:var(--grnbg);border-color:var(--grn)}.grid button.cur{border:2px solid var(--ink);font-weight:800}
+.confirm{background:var(--card);border-radius:12px;padding:16px;margin-top:18px}
+.confirm .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
+</style>
+<section id="test" hidden>
+  <div class="qhead"><span id="qnum"></span><span id="qtype"></span></div>
+  <div class="qtext" id="qtext"></div>
+  <div id="qans"></div>
+  <div class="nav"><button id="back">Back</button><button class="pri" id="next">Next</button><span class="sp"></span><button id="finish">Finish</button></div>
+  <div class="grid" id="grid"></div>
+  <div class="confirm" id="confirm" hidden>
+    <p id="confirmt"></p>
+    <div class="row"><button id="keep">Keep going</button><button class="pri" id="submitnow">Submit now</button></div>
+  </div>
+</section>
+
+<style>
+.done h2{font-size:clamp(28px,6vw,40px);line-height:1.1;margin:8px 0 12px}
+.big{font-size:clamp(56px,14vw,88px);font-weight:800;line-height:1;font-variant-numeric:tabular-nums;margin:10px 0}.big small{font-size:.35em;color:var(--mute)}
+.status{background:var(--grnbg);border-radius:10px;padding:12px 14px;margin:16px 0}
+.status.bad{background:var(--card);color:var(--red)}
+</style>
+<section class="done" id="done" hidden>
+  <h2 id="thanks">Thanks. Your test is in.</h2>
+  <div class="big" id="score" hidden></div>
+  <div class="status" id="status">Sending your answers…</div>
+  <button id="retry" hidden>Try sending again</button>
+</section>
+
+</div>
+<script src="config.js"></script>
+<script src="bank.js"></script>
+<script>
+{
+const CFG=window.APT||{},EP=(CFG.endpoint||"").trim(),LIVE=/^https?:\/\//.test(EP)&&!EP.includes("PASTE_");
+const LEN=720,$=id=>document.getElementById(id),esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const L="abcd";let Q=[],ans=[],cur=0,end=0,tick=null,started=0,pending=null;
+function store(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+function load(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}}
+const num=s=>{s=String(s??"").replace(/[$,\s°%]/g,"");return s===""?NaN:Number(s)};
+const answered=i=>Q[i].o?ans[i]!=null:!isNaN(num(ans[i]));
+const right=i=>Q[i].o?ans[i]===Q[i].a:Math.abs(num(ans[i])-Q[i].a)<1e-6;
+const fmt=s=>`${Math.floor(s/60)}:${String(s%60).padStart(2,"0")}`;
+function draw(){const seen=new Set(load("apt-seen")||[]);
+ Q=window.BANK.map((vs,i)=>{let pool=vs.map((x,j)=>j).filter(j=>!seen.has((i+1)+L[j]));if(!pool.length)pool=vs.map((x,j)=>j);const j=pool[Math.floor(Math.random()*pool.length)];return{...vs[j],id:(i+1)+L[j]}})}
+function start(){const name=$("nm").value.trim();if(!name){$("nmerr").textContent="Enter your name to start.";$("nm").focus();return}
+ $("nmerr").textContent="";store("apt-name",name);draw();ans=new Array(Q.length).fill(null);cur=0;started=Date.now();end=started+LEN*1000;
+ $("intro").hidden=true;$("test").hidden=false;$("confirm").hidden=true;$("clockl").textContent="Remaining";tick=setInterval(upd,250);upd();render();window.scrollTo(0,0)}
+function upd(){const r=Math.max(0,Math.ceil((end-Date.now())/1000));$("clock").textContent=fmt(r);$("clock").classList.toggle("low",r<=60);if(r<=0)finish()}
+function render(){const x=Q[cur];$("qnum").textContent=`Question ${cur+1} of ${Q.length}`;$("qtype").textContent=x.t;$("qtext").innerHTML=x.q;
+ if(x.o)$("qans").innerHTML=`<div class="opts">${x.o.map((o,i)=>`<button class="opt${ans[cur]===i?" on":""}" data-i="${i}"><span class="ov">${"ABCDE"[i]}</span><span>${esc(o)}</span></button>`).join("")}</div>`;
+ else{$("qans").innerHTML=`<div class="num"><input id="ni" inputmode="decimal" autocomplete="off" placeholder="Your answer" value="${esc(ans[cur]??"")}"></div>`;const n=$("ni");n.addEventListener("input",()=>{ans[cur]=n.value;grid()});n.addEventListener("keydown",e=>{if(e.key==="Enter")go(1)})}
+ $("back").disabled=cur===0;$("next").textContent=cur===Q.length-1?"Review grid":"Next";grid()}
+function grid(){$("grid").innerHTML=Q.map((_,i)=>`<button class="${answered(i)?"done":""}${i===cur?" cur":""}" data-g="${i}" aria-label="Question ${i+1}">${i+1}</button>`).join("")}
+function go(d){if(cur+d<0||cur+d>=Q.length){if(d>0)ask();return}cur+=d;render()}
+function ask(){const n=Q.filter((_,i)=>!answered(i)).length;$("confirmt").textContent=n?`${n} question${n>1?"s":""} unanswered. Submit anyway?`:"All questions answered. Submit now?";$("confirm").hidden=false;$("confirm").scrollIntoView({behavior:"smooth",block:"nearest"})}
+function finish(){if(!tick)return;clearInterval(tick);tick=null;
+ const used=Math.min(LEN,Math.round((Date.now()-started)/1000)),score=Q.reduce((t,_,i)=>t+(right(i)?1:0),0),attempted=Q.filter((_,i)=>answered(i)).length;
+ const seen=new Set(load("apt-seen")||[]);Q.forEach(x=>seen.add(x.id));store("apt-seen",[...seen]);
+ const sid=(crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2));
+ pending={sid,name:load("apt-name")||"",score,attempted,used,form:Q.map(x=>x.id).join(","),
+  marks:Q.map((_,i)=>right(i)?"1":answered(i)?"0":"-").join(""),
+  answers:Q.map((x,i)=>!answered(i)?"":x.o?"ABCDE"[ans[i]]:String(ans[i]).replace(/[|,]/g,"").trim().slice(0,20)).join("|")};
+ store("apt-pending",pending);
+ $("test").hidden=true;$("done").hidden=false;$("clockl").textContent="Time used";$("clock").textContent=fmt(used);$("clock").classList.remove("low");
+ $("thanks").textContent=`Thanks, ${pending.name.split(" ")[0]}. Your test is in.`;
+ if(CFG.showScore){$("score").hidden=false;$("score").innerHTML=`${score}<small> / 50</small>`}
+ window.scrollTo(0,0);send()}
+async function send(){if(!pending)return;const st=$("status");$("retry").hidden=true;st.className="status";
+ if(!LIVE){st.className="status bad";st.textContent="This test isn't connected to a results sheet yet, so your answers were not sent. Let the organizer know.";return}
+ st.textContent="Sending your answers…";const body=JSON.stringify(pending);let ok=false;
+ try{const r=await fetch(EP,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body});const j=await r.json();ok=!!j.ok}
+ catch(e){try{await fetch(EP,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain;charset=utf-8"},body});ok=true}catch(e2){ok=false}}
+ if(ok){st.textContent="Submitted. You can close this page.";pending=null;try{localStorage.removeItem("apt-pending")}catch(e){}}
+ else{st.className="status bad";st.textContent="Your answers didn't send. Check your connection and try again.";$("retry").hidden=false}}
+$("start").addEventListener("click",start);$("nm").addEventListener("keydown",e=>{if(e.key==="Enter")start()});
+$("back").addEventListener("click",()=>go(-1));$("next").addEventListener("click",()=>go(1));$("finish").addEventListener("click",ask);
+$("keep").addEventListener("click",()=>{$("confirm").hidden=true});$("submitnow").addEventListener("click",finish);$("retry").addEventListener("click",send);
+$("qans").addEventListener("click",e=>{const b=e.target.closest(".opt");if(!b)return;ans[cur]=+b.dataset.i;render();setTimeout(()=>go(1),180)});
+$("grid").addEventListener("click",e=>{const b=e.target.closest("[data-g]");if(!b)return;cur=+b.dataset.g;render()});
+document.addEventListener("keydown",e=>{if($("test").hidden||e.target.tagName==="INPUT")return;if(e.key==="ArrowRight")go(1);if(e.key==="ArrowLeft")go(-1);const k="abcde".indexOf(e.key.toLowerCase());if(k>=0&&Q[cur].o&&k<Q[cur].o.length){ans[cur]=k;render();setTimeout(()=>go(1),180)}});
+const nm=load("apt-name");if(nm)$("nm").value=nm;
+if(!LIVE)$("cfg").textContent="Setup note: no results endpoint is set in config.js, so answers won't be saved.";
+const p=load("apt-pending");if(p&&p.sid){pending=p;$("intro").hidden=true;$("done").hidden=false;$("thanks").textContent="You have a test that hasn't been sent yet.";$("clockl").textContent="";send()}
+}
+</script>
+</body>
+</html>
